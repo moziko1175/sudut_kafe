@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Pembayaran QRIS — Sudut Cafe{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+{% endblock %}
+
+{% block body %}
+<div class="customer-shell">
+  <header class="sk-topbar">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="{{ url_for('customer.menu_catalog') }}" class="sk-back-btn" title="Kembali ke Menu">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div class="text-center">
+        <div class="brand-title">Sudut Cafe</div>
+        <div class="brand-subtitle">Pesanan Kamu • {{ pesanan.id_pesanan }}</div>
+      </div>
+      <div style="width: 36px;"></div>
+    </div>
+  </header>
+
+  <main class="p-4 text-center">
+    {% if pesanan.status_pembayaran == 'Kedaluwarsa' %}
+      <div class="bg-white rounded-4 border p-4 mt-3" style="border-color: var(--sk-border) !important;">
+        <i class="bi bi-x-circle-fill text-danger" style="font-size: 3.5rem;"></i>
+        <h4 class="fw-bold mt-3">Pembayaran Kedaluwarsa</h4>
+        <p class="text-muted small mb-4">
+          Waktu pembayaran untuk pesanan <strong>{{ pesanan.id_pesanan }}</strong> telah habis dan stok menu telah dikembalikan.
+        </p>
+        <a href="{{ url_for('customer.menu_catalog') }}" class="btn btn-sk-primary px-4">
+          Pesan Ulang
+        </a>
+      </div>
+    {% else %}
+      <div class="bg-white rounded-4 border p-4 shadow-sm mx-auto" style="max-width: 340px; border-color: var(--sk-border) !important;">
+        <div class="small fw-bold text-uppercase mb-2" style="color: var(--sk-caramel); letter-spacing: 0.08em;">
+          QRIS Dinamis
+        </div>
+
+        {% if pesanan.qris_url %}
+          <img
+            src="{{ pesanan.qris_url }}"
+            alt="QRIS Pembayaran {{ pesanan.id_pesanan }}"
+            class="img-fluid rounded-3 border p-2 bg-white"
+            style="max-width: 240px;"
+          />
+        {% else %}
+          <div id="qrcodeCanvas" class="d-inline-block p-3 bg-white rounded-3 border"></div>
+        {% endif %}
+
+        <div class="mt-3">
+          <div class="small text-muted">Total Pembayaran</div>
+          <div class="fw-bolder fs-3" style="color: var(--sk-text);">{{ pesanan.total_bayar | rupiah }}</div>
+          <div class="small text-muted mt-1">
+            Berlaku sampai jam
+            <strong>{{ pesanan.expired_at | wib_time if pesanan.expired_at else '-' }}</strong> WIB
+          </div>
+          <div class="badge bg-warning-subtle text-warning-emphasis mt-2 px-3 py-2 rounded-pill">
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+            Menunggu Pembayaran...
+          </div>
+        </div>
+      </div>
+
+      <p class="small text-muted mt-3 mb-0">
+        Pindai kode QRIS di atas menggunakan aplikasi e-wallet (GoPay, OVO, DANA, ShopeePay) atau m-banking Anda.
+      </p>
+
+      {% if is_debug or not midtrans_configured %}
+        <div class="mt-4 p-3 rounded-4 border text-start" style="background-color: var(--sk-card-warm); border-color: var(--sk-border) !important;">
+          <div class="fw-bold small mb-1" style="color: var(--sk-espresso);">
+            <i class="bi bi-tools me-1"></i>Mode Pengujian / Sandbox
+          </div>
+          <p class="small text-muted mb-2">
+            {% if not midtrans_configured %}
+              <code>MIDTRANS_SERVER_KEY</code> belum diisi di <code>.env</code>. Anda dapat menyimulasikan callback pembayaran di bawah ini:
+            {% else %}
+              Mode debug aktif. Anda dapat menyimulasikan status pembayaran QRIS:
+            {% endif %}
+          </p>
+          <div class="d-flex gap-2">
+            <button type="button" id="btnSimSuccess" class="btn btn-success btn-sm flex-grow-1 fw-semibold">
+              <i class="bi bi-check-circle me-1"></i>Simulasi Bayar Berhasil
+            </button>
+            <button type="button" id="btnSimExpire" class="btn btn-outline-danger btn-sm fw-semibold">
+              Simulasi Kedaluwarsa
+            </button>
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const orderId = "{{ pesanan.id_pesanan }}";
+  const statusCheckUrl = "{{ url_for('customer.api_order_status', id_pesanan=pesanan.id_pesanan) }}";
+  const currentStatus = "{{ pesanan.status_pembayaran }}";
+
+  const qrContainer = document.getElementById("qrcodeCanvas");
+  if (qrContainer && typeof QRCode !== "undefined") {
+    const qrPayload = {{ (pesanan.qris_string or ("SUDUTKAFE-QRIS|" ~ pesanan.id_pesanan ~ "|" ~ pesanan.total_bayar)) | tojson }};
+    new QRCode(qrContainer, {
+      text: qrPayload,
+      width: 220,
+      height: 220,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  if (currentStatus === "Pending") {
+    const pollInterval = setInterval(async () => {
+      try {
+        const res = await fetch(statusCheckUrl);
+        const data = await res.json();
+        if (data.status_pembayaran === "Berhasil" && data.redirect_url) {
+          clearInterval(pollInterval);
+          window.location.href = data.redirect_url;
+        } else if (data.status_pembayaran === "Kedaluwarsa") {
+          clearInterval(pollInterval);
+          window.location.reload();
+        }
+      } catch (e) {
+        // abaikan gangguan jaringan sementara
+      }
+    }, 3000);
+  }
+
+  const btnSimSuccess = document.getElementById("btnSimSuccess");
+  if (btnSimSuccess) {
+    btnSimSuccess.addEventListener("click", async () => {
+      btnSimSuccess.disabled = true;
+      const res = await fetch(`/api/payment/simulate/${orderId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ outcome: "success" })
+      });
+      const data = await res.json();
+      if (data.success && data.redirect_url) {
+        window.location.href = data.redirect_url;
+      }
+    });
+  }
+
+  const btnSimExpire = document.getElementById("btnSimExpire");
+  if (btnSimExpire) {
+    btnSimExpire.addEventListener("click", async () => {
+      btnSimExpire.disabled = true;
+      await fetch(`/api/payment/simulate/${orderId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ outcome: "expire" })
+      });
+      window.location.reload();
+    });
+  }
+</script>
+{% endblock %}
+

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Selamat Datang di Sudut Cafe{% endblock %}
+
+{% block body %}
+<div class="welcome-wrapper">
+  <div class="welcome-card">
+    <h1 class="welcome-title">Selamat Datang di<br />Sudut Cafe</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category }} py-2 px-3 rounded-3 small mb-3" role="alert">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('customer.welcome') }}">
+      <div class="mb-3">
+        <label for="nama" class="form-label sk-input-label">Nama</label>
+        <input
+          type="text"
+          class="form-control sk-input"
+          id="nama"
+          name="nama"
+          placeholder="Masukkan nama Anda"
+          value="{{ nama or '' }}"
+          required
+          autocomplete="name"
+        />
+      </div>
+
+      <div class="mb-4">
+        <label for="nomor_meja" class="form-label sk-input-label">No. Meja</label>
+        <input
+          type="text"
+          class="form-control sk-input"
+          id="nomor_meja"
+          name="nomor_meja"
+          placeholder="Masukkan nomor meja"
+          value="{{ nomor_meja or '' }}"
+          required
+        />
+        {% if nomor_meja %}
+          <div class="form-text text-muted small mt-1">
+            <i class="bi bi-qr-code-scan me-1"></i>Nomor meja terdeteksi dari QR Code.
+          </div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-sk-caramel w-100 fs-6">
+        Lanjut
+      </button>
+    </form>
+
+    <div class="text-center mt-4 pt-3 border-top" style="border-color: var(--sk-border) !important;">
+      <a href="{{ url_for('admin.login') }}" class="text-decoration-none small" style="color: var(--sk-muted);">
+        <i class="bi bi-shield-lock me-1"></i>Masuk sebagai Admin / Kasir
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

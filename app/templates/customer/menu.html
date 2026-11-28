@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Menu Pilihan Kami — Sudut Cafe{% endblock %}
+
+{% block body %}
+<div class="customer-shell">
+  <!-- Top Bar -->
+  <header class="sk-topbar">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="{{ url_for('customer.welcome') }}" class="sk-back-btn" title="Ubah Nama / Meja">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div class="text-center">
+        <div class="brand-title">Sudut Cafe</div>
+        <div class="brand-subtitle">Menu Pilihan Kami • Meja {{ nomor_meja }}</div>
+      </div>
+      <a href="{{ url_for('customer.cart_view') }}" class="sk-back-btn position-relative" title="Keranjang">
+        <i class="bi bi-bag fs-5"></i>
+        <span id="headerCartBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark {% if total_qty == 0 %}d-none{% endif %}" style="font-size: 0.65rem;">
+          {{ total_qty }}
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Category Pills -->
+  <div class="category-pills-bar">
+    <button type="button" class="cat-pill active" data-category="all">Semua</button>
+    {% for kat in kategoris %}
+      <button type="button" class="cat-pill" data-category="{{ kat.nama_kategori }}">
+        {{ kat.nama_kategori }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <!-- Search & Flash -->
+  <div class="px-3 pt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category }} py-2 px-3 rounded-3 small mb-3" role="alert">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="input-group mb-2">
+      <span class="input-group-text bg-white border-end-0" style="border-color: var(--sk-border); border-radius: 12px 0 0 12px;">
+        <i class="bi bi-search text-muted"></i>
+      </span>
+      <input
+        type="search"
+        id="menuSearchInput"
+        class="form-control border-start-0"
+        placeholder="Cari kopi, matcha, atau makanan..."
+        style="border-color: var(--sk-border); border-radius: 0 12px 12px 0;"
+      />
+    </div>
+
+    <div id="stockAlertBox" class="alert alert-danger py-2 px-3 rounded-3 small d-none" role="alert"></div>
+  </div>
+
+  <!-- Menu Grid per Category -->
+  <main class="px-3 pb-4" id="menuCatalogContainer">
+    {% for kat in kategoris %}
+      {% set kat_menus = menus | selectattr('id_kategori', 'equalto', kat.id_kategori) | list %}
+      {% if kat_menus %}
+        <section class="menu-category-section" data-category-section="{{ kat.nama_kategori }}">
+          <div class="section-divider">{{ kat.nama_kategori }}</div>
+          <div class="row g-3">
+            {% for m in kat_menus %}
+              {% set qty = cart.get(m.id_menu | string, 0) %}
+              <div class="col-6 menu-item-col" data-name="{{ m.nama_menu | lower }}" data-category="{{ kat.nama_kategori }}">
+                <div class="menu-card {% if not m.is_available %}sold-out{% endif %}" data-menu-id="{{ m.id_menu }}">
+                  <div class="menu-img-wrap">
+                    <img
+                      src="{{ m.foto_url or 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80' }}"
+                      alt="{{ m.nama_menu }}"
+                      loading="lazy"
+                      onerror="this.src='https://placehold.co/400x300/EFE6D8/4A2C1D?text=Sudut+Cafe'"
+                    />
+                    {% if m.is_favorit %}
+                      <span class="badge-fav"><i class="bi bi-star-fill me-1"></i>Favorit</span>
+                    {% endif %}
+                    <div class="badge-soldout {% if m.is_available %}d-none{% endif %}">Sold Out</div>
+                  </div>
+                  <div class="menu-card-body">
+                    <div class="menu-title">{{ m.nama_menu }}</div>
+                    <div class="menu-desc">{{ m.deskripsi or '' }}</div>
+                    <div class="menu-price">{{ m.harga | rupiah }}</div>
+
+                    <div class="qty-control">
+                      <button
+                        type="button"
+                        class="qty-btn qty-btn-minus"
+                        data-action="sub"
+                        data-id="{{ m.id_menu }}"
+                        {% if qty <= 0 %}disabled{% endif %}
+                      >
+                        −
+                      </button>
+                      <span class="qty-val" id="qty-{{ m.id_menu }}">{{ qty }}</span>
+                      <button
+                        type="button"
+                        class="qty-btn qty-btn-plus"
+                        data-action="add"
+                        data-id="{{ m.id_menu }}"
+                        {% if not m.is_available %}disabled{% endif %}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% endfor %}
+
+    <div id="emptySearchState" class="text-center py-5 d-none">
+      <i class="bi bi-cup-hot fs-1 text-muted"></i>
+      <p class="text-muted mt-2 mb-0">Menu yang kamu cari tidak ditemukan.</p>
+    </div>
+  </main>
+
+  <!-- Floating Checkout Bar -->
+  <div id="floatingCheckoutBar" class="floating-checkout-bar {% if total_qty == 0 %}d-none{% endif %}">
+    <a href="{{ url_for('customer.cart_view') }}" class="floating-checkout-btn">
+      <span>
+        <i class="bi bi-bag-check me-2"></i>Checkout (<span id="floatingQty">{{ total_qty }}</span> item)
+      </span>
+      <span id="floatingTotal">{{ subtotal_harga | rupiah }}</span>
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+{% endblock %}
+

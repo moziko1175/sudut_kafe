@@ -1,0 +1,74 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard Hari Ini — Sudut Cafe{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Dashboard Hari Ini</h2>
+    <div class="small text-muted">Ringkasan operasional tanggal {{ today_str }} (WIB)</div>
+  </div>
+  {% if pesanan_aktif_count > 0 %}
+    <a href="{{ url_for('admin.orders') }}" class="btn btn-sk-primary">
+      <i class="bi bi-bell-fill me-1"></i>{{ pesanan_aktif_count }} Pesanan Aktif
+    </a>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="admin-stat-card shadow-sm">
+      <div class="small text-muted mb-2">Pendapatan Hari Ini</div>
+      <div class="fw-bolder display-6" style="color: var(--sk-espresso);">
+        {{ pendapatan_hari_ini | rupiah }}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="admin-stat-card shadow-sm">
+      <div class="small text-muted mb-2">Total Pesanan</div>
+      <div class="fw-bolder display-6" style="color: var(--sk-espresso);">
+        {{ total_pesanan_hari_ini }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="admin-warm-card h-100">
+      <h5 class="fw-bold mb-3">Menu Terlaris</h5>
+      {% if menu_terlaris %}
+        <div class="list-group list-group-flush bg-transparent">
+          {% for item in menu_terlaris %}
+            <div class="list-group-item bg-transparent px-0 d-flex justify-content-between align-items-center" style="border-color: var(--sk-border);">
+              <span class="fw-semibold">{{ loop.index }}. {{ item.nama_menu }}</span>
+              <span class="badge rounded-pill" style="background-color: var(--sk-espresso);">{{ item.total_qty }} terjual</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">Belum ada data</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="admin-warm-card h-100">
+      <h5 class="fw-bold mb-3">Stok Terjual Hari Ini ({{ total_stok_terjual }} item)</h5>
+      {% if terjual_rows %}
+        <div class="list-group list-group-flush bg-transparent">
+          {% for item in terjual_rows %}
+            <div class="list-group-item bg-transparent px-0 d-flex justify-content-between align-items-center" style="border-color: var(--sk-border);">
+              <span>{{ item.nama_menu }}</span>
+              <span class="fw-bold">{{ item.total_qty }} pcs ({{ item.total_nominal | rupiah }})</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">Belum ada stok hari ini</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+

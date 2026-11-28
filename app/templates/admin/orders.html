@@ -1,0 +1,541 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manajemen Pesanan — Sudut Cafe{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h2 class="fw-bold mb-0">Manajemen Pesanan</h2>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <button type="button" id="toggleSoundBtn" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+      title="Aktifkan atau bisukan suara notifikasi pesanan masuk">
+      <i class="bi bi-volume-up-fill me-1" id="soundIcon"></i>
+      <span id="soundLabel">Suara Aktif</span>
+    </button>
+    <button type="button" id="testSoundBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+      title="Uji suara notifikasi">
+      <i class="bi bi-play-fill"></i> Tes Suara
+    </button>
+  </div>
+</div>
+
+<!-- Notifikasi Visual Pesanan Baru (SRS 3.3.2 poin 2) -->
+<div id="newOrderAlert"
+  class="alert alert-warning border-warning d-none align-items-center justify-content-between rounded-3 mb-3"
+  role="alert">
+  <div>
+    <i class="bi bi-bell-fill me-2"></i>
+    <strong id="newOrderAlertText">Pesanan baru masuk!</strong>
+  </div>
+  <button type="button" class="btn-close" aria-label="Close"
+    onclick="document.getElementById('newOrderAlert').classList.add('d-none')"></button>
+</div>
+
+<!-- Tabs (Prototype Page 14 & 22) -->
+<ul class="nav nav-tabs border-bottom mb-0" id="orderTabs" role="tablist"
+  style="border-color: var(--sk-border) !important;">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold {% if tab != 'done' %}active{% endif %}" id="active-tab" data-bs-toggle="tab"
+      data-bs-target="#activePane" type="button" role="tab">
+      Sedang Dikerjakan (<span id="activeCountBadge">{{ active_orders | length }}</span>)
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold {% if tab == 'done' %}active{% endif %}" id="done-tab" data-bs-toggle="tab"
+      data-bs-target="#donePane" type="button" role="tab">
+      Selesai
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content admin-warm-card rounded-top-0 border-top-0" id="orderTabsContent">
+  <!-- Tab Sedang Dikerjakan -->
+  <div class="tab-pane fade {% if tab != 'done' %}show active{% endif %}" id="activePane" role="tabpanel">
+    <div class="table-responsive bg-white rounded-3 border" style="border-color: var(--sk-border) !important;">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Waktu</th>
+            <th>ID Pesanan</th>
+            <th>Nama Pelanggan</th>
+            <th>Total</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="activeOrdersBody">
+          {% if not active_orders %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">Tidak ada pesanan.</td>
+          </tr>
+          {% else %}
+          {% for o in active_orders %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ o.waktu_transaksi | wib_time }}</div>
+              <div class="small text-muted">{{ o.waktu_transaksi.strftime('%d %b %Y') }}</div>
+            </td>
+            <td>
+              <div class="fw-bold">{{ o.id_pesanan }}</div>
+              <span class="badge bg-warning-subtle text-warning-emphasis small">Meja {{ o.nomor_meja }}</span>
+              <span class="badge bg-light text-dark border small">{{ o.status_pesanan }}</span>
+            </td>
+            <td>
+              <div class="fw-bold">{{ o.nama_pelanggan }}</div>
+              <div class="small text-muted">
+                {% for d in o.details %}
+                {{ d.kuantitas }} × {{ d.menu.nama_menu if d.menu else 'Menu' }}{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+              {% if o.catatan %}
+              <div class="small fst-italic text-danger mt-1">Catatan: {{ o.catatan }}</div>
+              {% endif %}
+            </td>
+            <td class="fw-bold">{{ o.total_bayar | rupiah }}</td>
+            <td class="text-end">
+              <div class="order-action-group">
+                <button type="button" class="order-action-btn order-btn-detail btn-view-detail"
+                  data-order-id="{{ o.id_pesanan }}" data-bs-toggle="modal" data-bs-target="#orderDetailModal">
+                  <i class="bi bi-eye"></i>Detail
+                </button>
+                {% if o.status_pesanan == 'Masuk' %}
+                <form method="POST" action="{{ url_for('admin.update_order_status', id_pesanan=o.id_pesanan) }}"
+                  class="m-0 d-inline-flex">
+                  <input type="hidden" name="status_pesanan" value="Diproses" />
+                  <button type="submit" class="order-action-btn order-btn-process">
+                    <i class="bi bi-hourglass-split"></i>Proses
+                  </button>
+                </form>
+                {% endif %}
+                <button type="button" class="order-action-btn order-btn-done btn-confirm-done"
+                  data-order-id="{{ o.id_pesanan }}" data-bs-toggle="modal" data-bs-target="#confirmDoneModal">
+                  <i class="bi bi-check2-circle"></i>Selesai
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab Selesai -->
+  <div class="tab-pane fade {% if tab == 'done' %}show active{% endif %}" id="donePane" role="tabpanel">
+    <div class="table-responsive bg-white rounded-3 border" style="border-color: var(--sk-border) !important;">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Waktu</th>
+            <th>ID Pesanan</th>
+            <th>Nama Pelanggan</th>
+            <th>Total</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="doneOrdersBody">
+          {% if not done_orders %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">Belum ada pesanan selesai.</td>
+          </tr>
+          {% else %}
+          {% for o in done_orders %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ o.waktu_transaksi | wib_time }}</div>
+              <div class="small text-muted">{{ o.waktu_transaksi.strftime('%d %b %Y') }}</div>
+            </td>
+            <td class="fw-bold">
+              {{ o.id_pesanan }}
+              <div class="small fw-normal text-muted">Meja {{ o.nomor_meja }}</div>
+            </td>
+            <td>
+              <div class="fw-bold">{{ o.nama_pelanggan }}</div>
+              <div class="small text-muted">
+                {% for d in o.details %}
+                {{ d.kuantitas }} × {{ d.menu.nama_menu if d.menu else 'Menu' }}{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+            </td>
+            <td class="fw-bold">{{ o.total_bayar | rupiah }}</td>
+            <td class="text-end">
+              <button type="button" class="order-action-btn order-btn-detail btn-view-detail"
+                data-order-id="{{ o.id_pesanan }}" data-bs-toggle="modal" data-bs-target="#orderDetailModal">
+                <i class="bi bi-eye"></i>Detail
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detail Pesanan (SRS 3.3.2 poin 3) -->
+<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content sk-modal-content">
+      <div class="modal-header border-bottom" style="border-color: var(--sk-border) !important;">
+        <div>
+          <h5 class="modal-title fw-bold mb-0" id="detailOrderId">ORD-...</h5>
+          <div class="small text-muted" id="detailOrderTime">-</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-4">
+            <div class="bg-white rounded-3 border p-2 px-3" style="border-color: var(--sk-border) !important;">
+              <div class="small text-muted">Nomor Meja</div>
+              <div class="fw-bold fs-5" id="detailMeja">-</div>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="bg-white rounded-3 border p-2 px-3" style="border-color: var(--sk-border) !important;">
+              <div class="small text-muted">Nama Pelanggan</div>
+              <div class="fw-bold fs-5" id="detailNama">-</div>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="bg-white rounded-3 border p-2 px-3" style="border-color: var(--sk-border) !important;">
+              <div class="small text-muted">Status</div>
+              <div class="mt-1">
+                <span class="badge bg-success me-1" id="detailPayStatus">Berhasil</span>
+                <span class="badge bg-warning text-dark" id="detailOrderStatus">Masuk</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="detailCatatanWrap" class="alert alert-light border small mb-3 d-none"
+          style="border-color: var(--sk-border) !important;">
+          <strong><i class="bi bi-journal-text me-1"></i>Catatan Pelanggan:</strong>
+          <span id="detailCatatan"></span>
+        </div>
+
+        <div class="bg-white rounded-3 border overflow-hidden mb-3" style="border-color: var(--sk-border) !important;">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Menu</th>
+                <th class="text-center">Qty</th>
+                <th class="text-end">Harga</th>
+                <th class="text-end pe-3">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="detailItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white rounded-3 border p-3" style="border-color: var(--sk-border) !important;">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted">Subtotal Menu</span>
+            <span id="detailSubtotal">Rp0</span>
+          </div>
+          <div class="d-flex justify-content-between small mb-2 pb-2 border-bottom"
+            style="border-color: var(--sk-border) !important;">
+            <span class="text-muted">Biaya Lainnya</span>
+            <span id="detailBiaya">Rp0</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Total Bayar (QRIS)</span>
+            <span class="fw-bolder fs-5" style="color: var(--sk-espresso);" id="detailTotal">Rp0</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4">
+        <button type="button" class="btn btn-sk-primary w-100" data-bs-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Selesai (Prototype Page 18) -->
+<div class="modal fade" id="confirmDoneModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content sk-modal-content">
+      <div class="modal-body p-4 text-center">
+        <h4 class="fw-bold mb-4">Apakah pesanan ini ingin dilanjutkan ke status selesai?</h4>
+        <form id="confirmDoneForm" method="POST" action="">
+          <input type="hidden" name="status_pesanan" value="Selesai" />
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-sk-primary py-2 fs-6">Ya, Selesaikan</button>
+            <button type="button" class="btn btn-light py-2" data-bs-dismiss="modal">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const formatRp = (val) => "Rp" + Number(val || 0).toLocaleString("id-ID");
+
+  // Cache data pesanan untuk modal detail
+  const ordersMap = new Map();
+  {% for o in active_orders + done_orders %}
+  ordersMap.set("{{ o.id_pesanan }}", {{ o.to_dict() | tojson }});
+  {% endfor %}
+
+  // Set ID pesanan aktif yang sudah diketahui agar suara hanya berbunyi saat ada pesanan BARU
+  const knownActiveIds = new Set([
+    {% for o in active_orders %}"{{ o.id_pesanan }}"{% if not loop.last %}, {% endif %} {% endfor %}
+  ]);
+
+  // --- Suara Notifikasi (Web Audio API Chime) ---
+  let soundEnabled = localStorage.getItem("sk_admin_sound") !== "off";
+  let audioCtx = null;
+
+  const updateSoundUI = () => {
+    const icon = document.getElementById("soundIcon");
+    const label = document.getElementById("soundLabel");
+    const btn = document.getElementById("toggleSoundBtn");
+    if (soundEnabled) {
+      icon.className = "bi bi-volume-up-fill me-1";
+      label.textContent = "Suara Aktif";
+      btn.classList.remove("btn-outline-secondary");
+      btn.classList.add("btn-outline-dark");
+    } else {
+      icon.className = "bi bi-volume-mute-fill me-1";
+      label.textContent = "Suara Bisukan";
+      btn.classList.remove("btn-outline-dark");
+      btn.classList.add("btn-outline-secondary");
+    }
+  };
+  updateSoundUI();
+
+  const playNotificationSound = () => {
+    if (!soundEnabled) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      // Pola bel dapur/kasir nyaring (2 putaran cepat: A5 -> D6 -> E6)
+      const pattern = [
+        { freq: 880.0, delay: 0.0, dur: 0.18 },
+        { freq: 1174.66, delay: 0.14, dur: 0.18 },
+        { freq: 1318.51, delay: 0.28, dur: 0.35 },
+        { freq: 880.0, delay: 0.72, dur: 0.18 },
+        { freq: 1174.66, delay: 0.86, dur: 0.18 },
+        { freq: 1318.51, delay: 1.0, dur: 0.45 },
+      ];
+
+      pattern.forEach(({ freq, delay, dur }) => {
+        const oscMain = audioCtx.createOscillator();
+        const oscHarmonic = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        oscMain.type = "triangle";
+        oscMain.frequency.setValueAtTime(freq, now + delay);
+
+        oscHarmonic.type = "square";
+        oscHarmonic.frequency.setValueAtTime(freq * 2, now + delay);
+
+        const harmonicGain = audioCtx.createGain();
+        harmonicGain.gain.setValueAtTime(0.35, now + delay);
+
+        gain.gain.setValueAtTime(0.001, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.9, now + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+
+        oscMain.connect(gain);
+        oscHarmonic.connect(harmonicGain);
+        harmonicGain.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        oscMain.start(now + delay);
+        oscHarmonic.start(now + delay);
+        oscMain.stop(now + delay + dur + 0.02);
+        oscHarmonic.stop(now + delay + dur + 0.02);
+      });
+    } catch (e) {
+      // Abaikan jika browser memblokir audio sebelum interaksi user
+    }
+  };
+
+  document.getElementById("toggleSoundBtn").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("sk_admin_sound", soundEnabled ? "on" : "off");
+    updateSoundUI();
+    if (soundEnabled) playNotificationSound();
+  });
+
+  document.getElementById("testSoundBtn").addEventListener("click", () => {
+    const prev = soundEnabled;
+    soundEnabled = true;
+    playNotificationSound();
+    soundEnabled = prev;
+  });
+
+  // --- Modal Konfirmasi Selesai & Modal Detail Pesanan (Event Delegation + Bootstrap Modal) ---
+  const confirmDoneForm = document.getElementById("confirmDoneForm");
+  const openOrderDetail = (orderId) => {
+    const o = ordersMap.get(orderId);
+    if (!o) return;
+    document.getElementById("detailOrderId").textContent = o.id_pesanan;
+    document.getElementById("detailOrderTime").textContent = `${o.waktu_transaksi} WIB`;
+    document.getElementById("detailMeja").textContent = o.nomor_meja;
+    document.getElementById("detailNama").textContent = o.nama_pelanggan;
+    document.getElementById("detailPayStatus").textContent = o.status_pembayaran;
+    document.getElementById("detailOrderStatus").textContent = o.status_pesanan;
+
+    const catatanWrap = document.getElementById("detailCatatanWrap");
+    if (o.catatan) {
+      document.getElementById("detailCatatan").textContent = o.catatan;
+      catatanWrap.classList.remove("d-none");
+    } else {
+      catatanWrap.classList.add("d-none");
+    }
+
+    const tbody = document.getElementById("detailItemsBody");
+    tbody.innerHTML = o.items.map((item) => {
+      const hargaSatuan = item.kuantitas > 0 ? Math.round(item.subtotal / item.kuantitas) : 0;
+      return `
+        <tr>
+          <td class="ps-3 fw-semibold">${item.nama_menu}</td>
+          <td class="text-center">${item.kuantitas}</td>
+          <td class="text-end">${formatRp(hargaSatuan)}</td>
+          <td class="text-end pe-3 fw-semibold">${formatRp(item.subtotal)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("detailSubtotal").textContent = formatRp(o.subtotal);
+    document.getElementById("detailBiaya").textContent = formatRp(o.biaya_lainnya);
+    document.getElementById("detailTotal").textContent = formatRp(o.total_bayar);
+  };
+
+  const detailModalEl = document.getElementById("orderDetailModal");
+  if (detailModalEl) {
+    detailModalEl.addEventListener("show.bs.modal", (event) => {
+      const triggerBtn = event.relatedTarget;
+      if (triggerBtn && triggerBtn.dataset.orderId) {
+        openOrderDetail(triggerBtn.dataset.orderId);
+      }
+    });
+  }
+
+  const confirmDoneModalEl = document.getElementById("confirmDoneModal");
+  if (confirmDoneModalEl) {
+    confirmDoneModalEl.addEventListener("show.bs.modal", (event) => {
+      const triggerBtn = event.relatedTarget;
+      if (triggerBtn && triggerBtn.dataset.orderId) {
+        confirmDoneForm.action = `/admin/orders/${triggerBtn.dataset.orderId}/status`;
+      }
+    });
+  }
+
+  const attachRowHandlers = () => {};
+
+  // Signature state terakhir untuk Smart Diff (hindari render ulang DOM jika data tidak berubah)
+  const buildSignature = (activeList, doneList) => {
+    const a = activeList.map((o) => `${o.id_pesanan}:${o.status_pesanan}`).join("|");
+    const d = doneList.map((o) => `${o.id_pesanan}:${o.status_pesanan}`).join("|");
+    return `${a}__${d}`;
+  };
+
+  let lastOrdersSignature = buildSignature(
+    Array.from(ordersMap.values()).filter((o) => o.status_pesanan !== "Selesai"),
+    Array.from(ordersMap.values()).filter((o) => o.status_pesanan === "Selesai")
+  );
+
+  // --- Polling cerdas: hanya render ulang tabel jika ada pesanan baru atau perubahan status ---
+  setInterval(async () => {
+    try {
+      const res = await fetch("{{ url_for('admin.api_orders') }}");
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const currentSignature = buildSignature(data.active_orders, data.done_orders);
+      if (currentSignature === lastOrdersSignature) {
+        return; // Tidak ada perubahan, jangan sentuh DOM tabel sama sekali
+      }
+      lastOrdersSignature = currentSignature;
+
+      document.getElementById("activeCountBadge").textContent = data.active_count;
+
+      let newIncoming = [];
+      data.active_orders.forEach((o) => {
+        ordersMap.set(o.id_pesanan, o);
+        if (!knownActiveIds.has(o.id_pesanan)) {
+          knownActiveIds.add(o.id_pesanan);
+          newIncoming.push(o);
+        }
+      });
+      data.done_orders.forEach((o) => ordersMap.set(o.id_pesanan, o));
+
+      if (newIncoming.length > 0) {
+        playNotificationSound();
+        const alertBox = document.getElementById("newOrderAlert");
+        const alertText = document.getElementById("newOrderAlertText");
+        alertText.textContent = `Pesanan baru masuk: ${newIncoming.map((x) => `${x.id_pesanan} (Meja ${x.nomor_meja})`).join(", ")}`;
+        alertBox.classList.remove("d-none");
+        alertBox.classList.add("d-flex");
+      }
+
+      const activeBody = document.getElementById("activeOrdersBody");
+      if (data.active_orders.length === 0) {
+        activeBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Tidak ada pesanan.</td></tr>';
+      } else {
+        activeBody.innerHTML = data.active_orders.map((o) => {
+          const itemsStr = o.items.map((i) => `${i.kuantitas} × ${i.nama_menu}`).join(", ");
+          const prosesBtn = o.status_pesanan === "Masuk"
+            ? `<form method="POST" action="/admin/orders/${o.id_pesanan}/status" class="m-0 d-inline-flex"><input type="hidden" name="status_pesanan" value="Diproses" /><button type="submit" class="order-action-btn order-btn-process"><i class="bi bi-hourglass-split"></i>Proses</button></form>`
+            : "";
+          const noteHtml = o.catatan ? `<div class="small fst-italic text-danger mt-1">Catatan: ${o.catatan}</div>` : "";
+          return `
+            <tr>
+              <td><div class="fw-semibold">${o.jam_transaksi}</div><div class="small text-muted">${o.tanggal_transaksi}</div></td>
+              <td>
+                <div class="fw-bold">${o.id_pesanan}</div>
+                <span class="badge bg-warning-subtle text-warning-emphasis small">Meja ${o.nomor_meja}</span>
+                <span class="badge bg-light text-dark border small">${o.status_pesanan}</span>
+              </td>
+              <td><div class="fw-bold">${o.nama_pelanggan}</div><div class="small text-muted">${itemsStr}</div>${noteHtml}</td>
+              <td class="fw-bold">${formatRp(o.total_bayar)}</td>
+              <td class="text-end">
+                <div class="order-action-group">
+                  <button type="button" class="order-action-btn order-btn-detail btn-view-detail" data-order-id="${o.id_pesanan}" data-bs-toggle="modal" data-bs-target="#orderDetailModal"><i class="bi bi-eye"></i>Detail</button>
+                  ${prosesBtn}
+                  <button type="button" class="order-action-btn order-btn-done btn-confirm-done" data-order-id="${o.id_pesanan}" data-bs-toggle="modal" data-bs-target="#confirmDoneModal"><i class="bi bi-check2-circle"></i>Selesai</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const doneBody = document.getElementById("doneOrdersBody");
+      if (doneBody) {
+        if (data.done_orders.length === 0) {
+          doneBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada pesanan selesai.</td></tr>';
+        } else {
+          doneBody.innerHTML = data.done_orders.map((o) => {
+            const itemsStr = o.items.map((i) => `${i.kuantitas} × ${i.nama_menu}`).join(", ");
+            return `
+              <tr>
+                <td><div class="fw-semibold">${o.jam_transaksi}</div><div class="small text-muted">${o.tanggal_transaksi}</div></td>
+                <td class="fw-bold">${o.id_pesanan}<div class="small fw-normal text-muted">Meja ${o.nomor_meja}</div></td>
+                <td><div class="fw-bold">${o.nama_pelanggan}</div><div class="small text-muted">${itemsStr}</div></td>
+                <td class="fw-bold">${formatRp(o.total_bayar)}</td>
+                <td class="text-end">
+                  <button type="button" class="order-action-btn order-btn-detail btn-view-detail" data-order-id="${o.id_pesanan}" data-bs-toggle="modal" data-bs-target="#orderDetailModal"><i class="bi bi-eye"></i>Detail</button>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+
+      attachRowHandlers();
+    } catch (e) {
+      // abaikan error jaringan sementara
+    }
+  }, 5000);
+</script>
+{% endblock %}

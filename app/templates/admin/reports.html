@@ -1,0 +1,111 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Laporan Penjualan &amp; Closing — Sudut Cafe{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Laporan Penjualan</h2>
+    <div class="small text-muted">Rekapitulasi transaksi lunas &amp; selesai untuk kebutuhan tutup toko (closing)</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a
+      href="{{ url_for('admin.export_report', fmt='csv', start_date=start_date, end_date=end_date) }}"
+      class="btn btn-outline-dark"
+    >
+      <i class="bi bi-filetype-csv me-1"></i>Ekspor CSV
+    </a>
+    <a
+      href="{{ url_for('admin.export_report', fmt='xlsx', start_date=start_date, end_date=end_date) }}"
+      class="btn btn-sk-primary"
+    >
+      <i class="bi bi-file-earmark-excel me-1"></i>Ekspor Excel (.xlsx)
+    </a>
+  </div>
+</div>
+
+<!-- Filter Date Picker (SRS 3.4.3 FR-01) -->
+<form method="GET" action="{{ url_for('admin.reports') }}" class="admin-warm-card mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold small">Dari Tanggal</label>
+      <input type="date" name="start_date" class="form-control sk-input bg-white" value="{{ start_date }}" />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold small">Sampai Tanggal</label>
+      <input type="date" name="end_date" class="form-control sk-input bg-white" value="{{ end_date }}" />
+    </div>
+    <div class="col-md-4 d-grid">
+      <button type="submit" class="btn btn-sk-caramel rounded-3 py-2">
+        <i class="bi bi-funnel me-1"></i>Tampilkan Laporan
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- Ringkasan Total Pendapatan Kotor -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="admin-stat-card shadow-sm">
+      <div class="small text-muted mb-1">Jumlah Transaksi Selesai</div>
+      <div class="fw-bolder fs-2" style="color: var(--sk-espresso);">{{ orders | length }}</div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="admin-stat-card shadow-sm">
+      <div class="small text-muted mb-1">Total Pendapatan Kotor</div>
+      <div class="fw-bolder fs-2" style="color: var(--sk-espresso);">{{ total_pendapatan | rupiah }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabel Riwayat Transaksi (SRS 4.3) -->
+<div class="bg-white rounded-4 border overflow-hidden" style="border-color: var(--sk-border) !important;">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Tanggal</th>
+          <th>Waktu</th>
+          <th>ID Pesanan</th>
+          <th>Meja</th>
+          <th>Rincian Item Terjual</th>
+          <th class="text-end">Total Nominal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if not orders %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              Tidak ada transaksi selesai pada rentang tanggal ini.
+            </td>
+          </tr>
+        {% else %}
+          {% for o in orders %}
+            <tr>
+              <td>{{ o.waktu_transaksi | wib_date }}</td>
+              <td>{{ o.waktu_transaksi | wib_time }} WIB</td>
+              <td class="fw-bold">{{ o.id_pesanan }}</td>
+              <td>{{ o.nomor_meja }}</td>
+              <td class="small">
+                {% for d in o.details %}
+                  {{ d.menu.nama_menu if d.menu else 'Menu' }} ({{ d.kuantitas }}x){% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </td>
+              <td class="text-end fw-bold">{{ o.total_bayar | rupiah }}</td>
+            </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+      {% if orders %}
+        <tfoot style="background-color: var(--sk-card-warm);">
+          <tr>
+            <td colspan="5" class="fw-bold text-end">Total Pendapatan Kotor Keseluruhan</td>
+            <td class="fw-bolder text-end fs-5" style="color: var(--sk-espresso);">{{ total_pendapatan | rupiah }}</td>
+          </tr>
+        </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Pembayaran Berhasil — Sudut Cafe{% endblock %}
+
+{% block body %}
+<div class="customer-shell">
+  <header class="sk-topbar">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="{{ url_for('customer.menu_catalog') }}" class="sk-back-btn" title="Kembali ke Menu">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div class="text-center">
+        <div class="brand-title">Sudut Cafe</div>
+        <div class="brand-subtitle">Pesanan Kamu</div>
+      </div>
+      <div style="width: 36px;"></div>
+    </div>
+  </header>
+
+  <main class="p-4 text-center">
+    <div class="bg-white rounded-4 border p-4 mb-3 mx-auto" style="max-width: 360px; border-color: var(--sk-border) !important;">
+      <div
+        class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+        style="width: 112px; height: 112px; background-color: var(--sk-success);"
+      >
+        <i class="bi bi-check-lg text-white" style="font-size: 4rem;"></i>
+      </div>
+
+      <h3 class="fw-bold mb-3">Pembayaran Berhasil</h3>
+
+      <div class="small text-muted">ID Pesanan</div>
+      <div class="fw-bolder fs-4 mb-3" style="color: var(--sk-espresso); letter-spacing: 0.02em;">
+        {{ pesanan.id_pesanan }}
+      </div>
+
+      <p class="small text-muted mb-0" style="line-height: 1.55;">
+        "Pesananmu sedang disiapkan. Tunjukkan ID Pesanan ini ke staf kami jika butuh bantuan."
+      </p>
+    </div>
+
+    <!-- Rincian Struk Digital -->
+    <div class="bg-white rounded-4 border p-3 text-start mx-auto mb-4" style="max-width: 360px; border-color: var(--sk-border) !important;">
+      <div class="d-flex justify-content-between small text-muted mb-2">
+        <span>Pemesan / Meja</span>
+        <span class="fw-semibold text-dark">{{ pesanan.nama_pelanggan }} • Meja {{ pesanan.nomor_meja }}</span>
+      </div>
+      <div class="d-flex justify-content-between small text-muted mb-3 pb-2 border-bottom" style="border-color: var(--sk-border) !important;">
+        <span>Waktu</span>
+        <span>{{ pesanan.waktu_transaksi | wib_date }} {{ pesanan.waktu_transaksi | wib_time }} WIB</span>
+      </div>
+
+      {% for detail in pesanan.details %}
+        <div class="d-flex justify-content-between small mb-1">
+          <span>{{ detail.kuantitas }} × {{ detail.menu.nama_menu if detail.menu else 'Menu' }}</span>
+          <span class="fw-semibold">{{ detail.subtotal | rupiah }}</span>
+        </div>
+      {% endfor %}
+
+      {% if pesanan.catatan %}
+        <div class="small text-muted mt-2 pt-2 border-top" style="border-color: var(--sk-border) !important;">
+          <strong>Catatan:</strong> {{ pesanan.catatan }}
+        </div>
+      {% endif %}
+
+      <div class="d-flex justify-content-between fw-bold mt-3 pt-2 border-top" style="border-color: var(--sk-border) !important;">
+        <span>Total Dibayar (QRIS)</span>
+        <span style="color: var(--sk-gold-hover);">{{ pesanan.total_bayar | rupiah }}</span>
+      </div>
+    </div>
+
+    <a href="{{ url_for('customer.menu_catalog') }}" class="btn btn-sk-primary px-4">
+      Kembali ke Menu
+    </a>
+  </main>
+</div>
+{% endblock %}
+

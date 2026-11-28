@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Pesanan Kamu — Sudut Cafe{% endblock %}
+
+{% block body %}
+<div class="customer-shell" style="padding-bottom: 110px;">
+  <header class="sk-topbar">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="{{ url_for('customer.menu_catalog') }}" class="sk-back-btn" title="Kembali ke Menu">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div class="text-center">
+        <div class="brand-title">Sudut Cafe</div>
+        <div class="brand-subtitle">Pesanan Kamu • Meja {{ nomor_meja }}</div>
+      </div>
+      <div style="width: 36px;"></div>
+    </div>
+  </header>
+
+  <main class="p-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category }} py-2 px-3 rounded-3 small mb-3" role="alert">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div id="cartAlertBox" class="alert alert-danger py-2 px-3 rounded-3 small d-none" role="alert"></div>
+
+    {% if not items %}
+      <div class="text-center py-5 bg-white rounded-4 border p-4 mt-3" style="border-color: var(--sk-border) !important;">
+        <i class="bi bi-bag-x fs-1" style="color: var(--sk-caramel);"></i>
+        <h5 class="fw-bold mt-3">Keranjang Masih Kosong</h5>
+        <p class="text-muted small mb-4">Yuk pilih kopi atau makanan favoritmu terlebih dahulu.</p>
+        <a href="{{ url_for('customer.menu_catalog') }}" class="btn btn-sk-primary px-4">
+          Lihat Katalog Menu
+        </a>
+      </div>
+    {% else %}
+      <h6 class="fw-bold mb-3">Pesanan Kamu (<span id="cartTotalQtyLabel">{{ total_qty }}</span>)</h6>
+
+      <div class="bg-white rounded-4 border p-3 mb-3" style="border-color: var(--sk-border) !important;">
+        {% for item in items %}
+          <div class="cart-item-row {% if not loop.last %}border-bottom pb-3 mb-3{% endif %}" data-menu-id="{{ item.id_menu }}" style="border-color: var(--sk-border) !important;">
+            <div class="d-flex gap-3 align-items-center">
+              <img
+                src="{{ item.foto_url or 'https://placehold.co/120x120/EFE6D8/4A2C1D?text=Menu' }}"
+                alt="{{ item.nama_menu }}"
+                class="rounded-3 object-fit-cover"
+                style="width: 64px; height: 64px; flex-shrink: 0;"
+                onerror="this.src='https://placehold.co/120x120/EFE6D8/4A2C1D?text=Menu'"
+              />
+              <div class="flex-grow-1">
+                <div class="fw-bold">{{ item.nama_menu }}</div>
+                <div class="text-muted small">{{ item.deskripsi }}</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-between mt-3">
+              <div class="fw-bold" style="color: var(--sk-gold-hover);">
+                {{ item.harga | rupiah }}
+              </div>
+              <div class="qty-control" style="min-width: 112px;">
+                <button type="button" class="qty-btn qty-btn-minus cart-qty-btn" data-action="sub" data-id="{{ item.id_menu }}">−</button>
+                <span class="qty-val" id="cart-qty-{{ item.id_menu }}">{{ item.kuantitas }}</span>
+                <button type="button" class="qty-btn qty-btn-plus cart-qty-btn" data-action="add" data-id="{{ item.id_menu }}">+</button>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <form id="checkoutForm" method="POST" action="{{ url_for('customer.checkout') }}">
+        <!-- Catatan -->
+        <div class="bg-white rounded-4 border p-3 mb-3 d-flex align-items-center gap-2" style="border-color: var(--sk-border) !important;">
+          <i class="bi bi-journal-text fs-5" style="color: var(--sk-gold);"></i>
+          <input
+            type="text"
+            name="catatan"
+            class="form-control border-0 p-0 shadow-none bg-transparent"
+            placeholder="Tambahkan catatan (contoh: less ice, tanpa gula)"
+            value="{{ catatan or '' }}"
+          />
+        </div>
+
+        <!-- Rincian Pembayaran -->
+        <div class="bg-white rounded-4 border p-3 mb-3" style="border-color: var(--sk-border) !important;">
+          <h6 class="fw-bold mb-3">Rincian Pembayaran</h6>
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Subtotal (<span id="summaryQty">{{ total_qty }}</span> menu)</span>
+            <span class="fw-semibold" id="summarySubtotal">{{ subtotal_harga | rupiah }}</span>
+          </div>
+          <div class="d-flex justify-content-between small mb-3 pb-2 border-bottom" style="border-color: var(--sk-border) !important;">
+            <span class="text-muted">Biaya lainnya</span>
+            <span class="fw-semibold" id="summaryFee">{{ biaya_lainnya | rupiah }}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Total</span>
+            <span class="fw-bolder fs-5" style="color: var(--sk-gold-hover);" id="summaryTotal">{{ total_bayar | rupiah }}</span>
+          </div>
+        </div>
+      </form>
+    {% endif %}
+  </main>
+
+  {% if items %}
+    <!-- Bottom Checkout Footer -->
+    <div class="fixed-bottom bg-white border-top px-3 py-3 mx-auto" style="max-width: 540px; border-color: var(--sk-border) !important;">
+      <div class="d-flex align-items-center justify-content-between gap-3">
+        <div>
+          <div class="small text-muted">Total Pembayaran</div>
+          <div class="fw-bolder fs-5" id="footerTotal">{{ total_bayar | rupiah }}</div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sk-gold px-4 py-2"
+          data-bs-toggle="modal"
+          data-bs-target="#orderWarningModal"
+        >
+          Lanjut Pembayaran <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Peringatan Pesanan (SRS FR-05 & Prototype Page 12) -->
+    <div class="modal fade" id="orderWarningModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content sk-modal-content">
+          <div class="modal-body p-4">
+            <h4 class="fw-bold mb-3" style="color: var(--sk-espresso);">Peringatan Pesanan</h4>
+            <p class="mb-4" style="color: var(--sk-muted); line-height: 1.6;">
+              Perlu diingat bahwa pesanan tidak bisa dibatalkan atau diganti setelah pembayaran berhasil karena pesanan dipilih sendiri oleh pelanggan.
+            </p>
+            <div class="d-grid gap-2">
+              <button type="submit" form="checkoutForm" class="btn btn-sk-primary py-2 fs-6">
+                Lanjut
+              </button>
+              <button type="button" class="btn btn-light py-2" data-bs-dismiss="modal">
+                Periksa Kembali
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+{% endblock %}
+

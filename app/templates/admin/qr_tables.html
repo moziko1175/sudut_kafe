@@ -1,0 +1,60 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Generator QR Meja — Sudut Cafe{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print">
+  <div>
+    <h2 class="fw-bold mb-0">QR Code Meja Pelanggan</h2>
+    <div class="small text-muted">Cetak dan tempelkan di setiap meja agar pelanggan langsung diarahkan ke menu digital.</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="GET" action="{{ url_for('admin.qr_tables') }}" class="d-flex gap-2">
+      <input type="number" name="total" min="1" max="50" value="{{ total }}" class="form-control sk-input bg-white" style="width: 90px;" />
+      <button type="submit" class="btn btn-outline-dark">Atur Jumlah</button>
+    </form>
+    <button type="button" onclick="window.print()" class="btn btn-sk-primary">
+      <i class="bi bi-printer me-1"></i>Cetak QR
+    </button>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for meja in tables %}
+    {% set meja_url = url_for('customer.welcome', meja=meja, _external=True) %}
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="bg-white rounded-4 border p-3 text-center h-100" style="border-color: var(--sk-border) !important;">
+        <div class="fw-bold fs-5 mb-1" style="color: var(--sk-espresso);">Sudut Cafe</div>
+        <div class="small text-muted mb-3">Scan untuk Menu Digital</div>
+        <div class="qr-box d-inline-block p-2 border rounded-3 mb-2" data-url="{{ meja_url }}"></div>
+        <div class="fw-bolder fs-5 mt-1" style="color: var(--sk-caramel);">Meja {{ meja }}</div>
+        <a href="{{ meja_url }}" target="_blank" class="small text-decoration-none d-block mt-1 no-print" style="color: var(--sk-muted);">
+          Buka Link <i class="bi bi-box-arrow-up-right"></i>
+        </a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.querySelectorAll(".qr-box").forEach((el) => {
+    const url = el.dataset.url;
+    if (typeof QRCode !== "undefined") {
+      new QRCode(el, {
+        text: url,
+        width: 140,
+        height: 140,
+        colorDark: "#4A2C1D",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  });
+</script>
+{% endblock %}
+

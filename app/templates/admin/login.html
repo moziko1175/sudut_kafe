@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Login Admin — Sudut Cafe{% endblock %}
+
+{% block body %}
+<div class="admin-login-split">
+  <!-- Panel Kiri Coklat Espresso -->
+  <div class="admin-login-left">
+    <div>
+      <div class="fw-bold fs-4">Sudut Cafe</div>
+      <div class="text-uppercase small mt-1" style="letter-spacing: 0.2em; color: #D8C4B0;">
+        Manajemen Kedai
+      </div>
+    </div>
+
+    <div class="my-5">
+      <div style="width: 36px; height: 2px; background-color: var(--sk-gold); margin-bottom: 20px;"></div>
+      <h2 class="fw-bold display-6 mb-3">Setiap pesanan,<br />lebih terkelola.</h2>
+      <p class="mb-0" style="color: #E2D5C8; max-width: 360px; line-height: 1.6;">
+        Kelola pesanan, menu, dan stok dalam satu tempat. Lebih rapi untuk tim, lebih nyaman untuk pelanggan.
+      </p>
+    </div>
+
+    <div class="pt-3 border-top small" style="border-color: rgba(255,255,255,0.18) !important; color: #D8C4B0;">
+      Dibuat untuk keseharian tim Sudut Cafe.
+    </div>
+  </div>
+
+  <!-- Panel Kanan Form Login -->
+  <div class="admin-login-right">
+    <div class="admin-login-box">
+      <div class="text-uppercase small fw-bold mb-1" style="letter-spacing: 0.12em; color: var(--sk-caramel);">
+        Login Admin
+      </div>
+      <h2 class="fw-bold mb-1">Selamat datang kembali</h2>
+      <p class="text-muted small mb-4">Masuk untuk mengelola operasional Sudut Cafe.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }} py-2 px-3 rounded-3 small mb-3" role="alert">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('admin.login') }}">
+        <div class="mb-3">
+          <label for="username" class="form-label fw-semibold small">Username</label>
+          <input
+            type="text"
+            class="form-control sk-input bg-white"
+            id="username"
+            name="username"
+            placeholder="Masukkan username"
+            value="{{ username or '' }}"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="password" class="form-label fw-semibold small">Password</label>
+          <div class="input-group">
+            <input
+              type="password"
+              class="form-control sk-input bg-white border-end-0"
+              id="password"
+              name="password"
+              placeholder="Masukkan password"
+              required
+            />
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              class="btn bg-white border border-start-0 small fw-semibold"
+              style="border-color: var(--sk-border); border-radius: 0 12px 12px 0; color: var(--sk-espresso);"
+            >
+              Tampilkan
+            </button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="remember" name="remember" />
+            <label class="form-check-label small" for="remember">Ingat saya</label>
+          </div>
+          <span class="small fw-semibold text-muted" title="Hubungi pengelola sistem untuk reset password">
+            Lupa password?
+          </span>
+        </div>
+
+        <button type="submit" class="btn btn-sk-primary w-100 py-2 fs-6">
+          Masuk
+        </button>
+      </form>
+
+      <div class="text-center small text-muted mt-4">
+        Akses khusus admin dan staf Sudut Cafe.
+      </div>
+      <div class="text-center mt-2">
+        <a href="{{ url_for('customer.welcome') }}" class="small text-decoration-none" style="color: var(--sk-caramel);">
+          ← Kembali ke Halaman Pelanggan
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const pwInput = document.getElementById("password");
+  const toggleBtn = document.getElementById("togglePasswordBtn");
+  if (pwInput && toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const isHidden = pwInput.type === "password";
+      pwInput.type = isHidden ? "text" : "password";
+      toggleBtn.textContent = isHidden ? "Sembunyikan" : "Tampilkan";
+    });
+  }
+</script>
+{% endblock %}
+

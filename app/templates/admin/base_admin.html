@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block body %}
+<nav class="admin-navbar navbar navbar-expand-lg no-print">
+  <div class="container-fluid px-2 px-md-4">
+    <a class="navbar-brand text-white text-decoration-none" href="{{ url_for('admin.dashboard') }}">
+      <div class="fw-bold fs-5 lh-1">Sudut Cafe</div>
+      <div class="small" style="color: #E2D5C8; font-size: 0.72rem;">Manajemen kedai</div>
+    </a>
+
+    <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav">
+      <i class="bi bi-list fs-3"></i>
+    </button>
+
+    <div class="collapse navbar-collapse justify-content-end mt-2 mt-lg-0" id="adminNav">
+      <div class="d-flex flex-column flex-lg-row gap-1 gap-lg-2 align-items-lg-center">
+        <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+          Dashboard
+        </a>
+        <a href="{{ url_for('admin.orders') }}" class="admin-nav-link {% if request.endpoint == 'admin.orders' %}active{% endif %}">
+          Pesanan
+        </a>
+        <a href="{{ url_for('admin.menus') }}" class="admin-nav-link {% if request.endpoint == 'admin.menus' %}active{% endif %}">
+          Menu &amp; Stok
+        </a>
+        <a href="{{ url_for('admin.reports') }}" class="admin-nav-link {% if request.endpoint == 'admin.reports' %}active{% endif %}">
+          Laporan
+        </a>
+        <a href="{{ url_for('admin.qr_tables') }}" class="admin-nav-link {% if request.endpoint == 'admin.qr_tables' %}active{% endif %}">
+          QR Meja
+        </a>
+        <button
+          type="button"
+          class="admin-nav-link border-0 bg-transparent text-start"
+          data-bs-toggle="modal"
+          data-bs-target="#logoutModal"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 small no-print" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% block admin_content %}{% endblock %}
+</main>
+
+<!-- Modal Konfirmasi Logout (Prototype Page 19) -->
+<div class="modal fade no-print" id="logoutModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content sk-modal-content">
+      <div class="modal-body p-4 text-center">
+        <h4 class="fw-bold mb-4">Apakah anda ingin keluar dari dashboard?</h4>
+        <div class="d-grid gap-2">
+          <a href="{{ url_for('admin.logout') }}" class="btn btn-sk-primary py-2 fs-6">
+            Ya, Logout
+          </a>
+          <button type="button" class="btn btn-light py-2" data-bs-dismiss="modal">
+            Batal
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

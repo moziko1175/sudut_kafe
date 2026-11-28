@@ -1,0 +1,246 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Katalog & Stok Menu — Sudut Cafe{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <h2 class="fw-bold mb-0">Katalog &amp; Stok Menu</h2>
+  <button
+    type="button"
+    class="btn btn-sk-primary px-3 py-2"
+    data-bs-toggle="modal"
+    data-bs-target="#addMenuModal"
+  >
+    + Tambah Menu Baru
+  </button>
+</div>
+
+<!-- Search Bar (Prototype Page 1 & 16) -->
+<form method="GET" action="{{ url_for('admin.menus') }}" class="row g-2 mb-4">
+  <div class="col-md-7">
+    <input
+      type="text"
+      name="q"
+      class="form-control sk-input bg-white"
+      placeholder="Cari nama menu di katalog..."
+      value="{{ q or '' }}"
+    />
+  </div>
+  <div class="col-md-3">
+    <select name="kategori" class="form-select sk-input bg-white">
+      <option value="">Semua Kategori</option>
+      {% for kat in kategoris %}
+        <option value="{{ kat.id_kategori }}" {% if selected_kategori == (kat.id_kategori | string) %}selected{% endif %}>
+          {{ kat.nama_kategori }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-grid">
+    <button type="submit" class="btn btn-sk-caramel rounded-3">Cari</button>
+  </div>
+</form>
+
+<!-- Grid Menu Cards (Prototype Page 16) -->
+{% if not menus %}
+  <div class="admin-warm-card text-center py-5">
+    <p class="text-muted mb-0">Tidak ada menu yang ditemukan.</p>
+  </div>
+{% else %}
+  <div class="row g-3">
+    {% for m in menus %}
+      <div class="col-md-6 col-lg-4">
+        <div class="admin-warm-card h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div>
+              <h5 class="fw-bold mb-0">{{ m.nama_menu }}</h5>
+              <span class="small text-muted">{{ m.kategori.nama_kategori if m.kategori else '-' }}</span>
+            </div>
+            <div class="d-flex flex-column align-items-end gap-1">
+              {% if m.is_aktif %}
+                <span class="badge bg-success">Aktif</span>
+              {% else %}
+                <span class="badge bg-secondary">Nonaktif</span>
+              {% endif %}
+              {% if m.status_sold_out == 'Sold Out' %}
+                <span class="badge bg-danger">Sold Out</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <p class="small text-muted mb-2">{{ m.deskripsi or 'Tidak ada deskripsi.' }}</p>
+          <div class="fw-bold fs-5 mb-3 pb-2 border-bottom" style="border-color: var(--sk-border) !important;">
+            {{ m.harga | rupiah }}
+          </div>
+
+          <div class="small text-uppercase fw-bold text-muted" style="font-size: 0.72rem;">Stok Hari Ini:</div>
+          <div class="fw-bolder fs-3 mb-3">{{ m.kuantitas_stok }}</div>
+
+          <div class="mt-auto d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-dark btn-sm flex-grow-1"
+              data-bs-toggle="modal"
+              data-bs-target="#stockModal{{ m.id_menu }}"
+            >
+              Isi Stok
+            </button>
+
+            <form method="POST" action="{{ url_for('admin.toggle_menu', id_menu=m.id_menu) }}" class="flex-grow-1 d-grid">
+              <button type="submit" class="btn btn-outline-dark btn-sm">
+                {{ 'Nonaktifkan' if m.is_aktif else 'Aktifkan' }}
+              </button>
+            </form>
+
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm"
+              data-bs-toggle="modal"
+              data-bs-target="#editMenuModal{{ m.id_menu }}"
+              title="Edit Menu"
+            >
+              <i class="bi bi-pencil"></i>
+            </button>
+
+            <form method="POST" action="{{ url_for('admin.delete_menu', id_menu=m.id_menu) }}" onsubmit="return confirm('Hapus menu {{ m.nama_menu }}?');">
+              <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus Menu">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Isi Stok -->
+      <div class="modal fade" id="stockModal{{ m.id_menu }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content sk-modal-content">
+            <div class="modal-header border-0">
+              <h5 class="modal-title fw-bold">Isi Stok — {{ m.nama_menu }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.update_stock', id_menu=m.id_menu) }}">
+              <div class="modal-body">
+                <label class="form-label fw-semibold small">Jumlah Stok Baru</label>
+                <input type="number" name="kuantitas_stok" min="0" class="form-control sk-input bg-white" value="{{ m.kuantitas_stok }}" required />
+                <div class="form-text small">Jika diisi 0, status otomatis berubah menjadi Sold Out.</div>
+              </div>
+              <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-sk-primary w-100">Simpan Stok</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Edit Menu -->
+      <div class="modal fade" id="editMenuModal{{ m.id_menu }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content sk-modal-content">
+            <div class="modal-header border-0">
+              <h5 class="modal-title fw-bold">Edit Menu — {{ m.nama_menu }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_menu', id_menu=m.id_menu) }}" enctype="multipart/form-data">
+              <div class="modal-body">
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Nama Menu</label>
+                  <input type="text" name="nama_menu" class="form-control sk-input bg-white" value="{{ m.nama_menu }}" required />
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label class="form-label fw-semibold small">Kategori</label>
+                    <select name="id_kategori" class="form-select sk-input bg-white">
+                      {% for kat in kategoris %}
+                        <option value="{{ kat.id_kategori }}" {% if kat.id_kategori == m.id_kategori %}selected{% endif %}>
+                          {{ kat.nama_kategori }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label fw-semibold small">Harga (Rp)</label>
+                    <input type="number" name="harga" min="100" class="form-control sk-input bg-white" value="{{ m.harga }}" required />
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Stok</label>
+                  <input type="number" name="kuantitas_stok" min="0" class="form-control sk-input bg-white" value="{{ m.kuantitas_stok }}" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Deskripsi Singkat</label>
+                  <textarea name="deskripsi" rows="2" class="form-control sk-input bg-white">{{ m.deskripsi or '' }}</textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Ganti Foto (Opsional)</label>
+                  <input type="file" name="foto" accept="image/*" class="form-control sk-input bg-white" />
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_favorit" id="fav{{ m.id_menu }}" {% if m.is_favorit %}checked{% endif %} />
+                  <label class="form-check-label small" for="fav{{ m.id_menu }}">Tandai sebagai Menu Favorit</label>
+                </div>
+              </div>
+              <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-sk-primary w-100">Simpan Perubahan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Modal Tambah Menu Baru (Prototype Page 17) -->
+<div class="modal fade" id="addMenuModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content sk-modal-content">
+      <div class="modal-header border-bottom" style="border-color: var(--sk-border) !important;">
+        <h5 class="modal-title fw-bold">Tambah Menu Baru</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.create_menu') }}" enctype="multipart/form-data">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Nama Menu</label>
+            <input type="text" name="nama_menu" class="form-control sk-input bg-white" required />
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Kategori</label>
+              <select name="id_kategori" class="form-select sk-input bg-white">
+                {% for kat in kategoris %}
+                  <option value="{{ kat.id_kategori }}">{{ kat.nama_kategori }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Harga (Rp)</label>
+              <input type="number" name="harga" min="100" class="form-control sk-input bg-white" required />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Stok Awal</label>
+            <input type="number" name="kuantitas_stok" min="0" value="10" class="form-control sk-input bg-white" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Deskripsi Singkat</label>
+            <textarea name="deskripsi" rows="2" class="form-control sk-input bg-white"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Foto (Opsional)</label>
+            <input type="file" name="foto" accept="image/*" class="form-control sk-input bg-white" />
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_favorit" id="favNew" />
+            <label class="form-check-label small" for="favNew">Tandai sebagai Menu Favorit</label>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="submit" class="btn btn-sk-primary w-100 py-2">Simpan Menu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
