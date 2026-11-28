@@ -6,22 +6,26 @@ from app.models import Admin, KategoriMenu, Menu
 
 
 def ensure_database_exists():
-    conn = pymysql.connect(
-        host=Config.DB_HOST,
-        port=int(Config.DB_PORT),
-        user=Config.DB_USER,
-        password=Config.DB_PASSWORD,
-        charset="utf8mb4",
-    )
     try:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                f"CREATE DATABASE IF NOT EXISTS `{Config.DB_NAME}` "
-                "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-            )
-        conn.commit()
-    finally:
-        conn.close()
+        conn = pymysql.connect(
+            host=Config.DB_HOST,
+            port=int(Config.DB_PORT),
+            user=Config.DB_USER,
+            password=Config.DB_PASSWORD,
+            charset="utf8mb4",
+        )
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    f"CREATE DATABASE IF NOT EXISTS `{Config.DB_NAME}` "
+                    "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+                )
+            conn.commit()
+        finally:
+            conn.close()
+    except pymysql.err.OperationalError as exc:
+        # Di hosting seperti PythonAnywhere, database dibuat via panel Databases
+        print(f"Info: melewati CREATE DATABASE otomatis ({exc}). Melanjutkan ke create_all()...")
 
 
 def seed_data():
