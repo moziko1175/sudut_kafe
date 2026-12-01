@@ -1,11 +1,18 @@
-"""Script untuk inisialisasi database MySQL SudutKafe dan mengisi data awal (seed)."""
+"""Utilitas inisialisasi skema basis data MySQL dan pengisian data awal (seeding) SudutKafe."""
+
 import pymysql
 from config import Config
 from app import create_app, db
 from app.models import Admin, KategoriMenu, Menu
 
 
-def ensure_database_exists():
+def ensure_database_exists() -> None:
+    """Membuat database target jika belum ada pada server MySQL lokal.
+
+    Pada lingkungan shared hosting seperti PythonAnywhere, hak akses CREATE DATABASE
+    melalui klien SQL umumnya dinonaktifkan sehingga galat operasional ditangani
+    secara aman agar proses pembuatan tabel tetap berlanjut.
+    """
     try:
         conn = pymysql.connect(
             host=Config.DB_HOST,
@@ -24,12 +31,12 @@ def ensure_database_exists():
         finally:
             conn.close()
     except pymysql.err.OperationalError as exc:
-        # Di hosting seperti PythonAnywhere, database dibuat via panel Databases
         print(f"Info: melewati CREATE DATABASE otomatis ({exc}). Melanjutkan ke create_all()...")
 
 
-def seed_data():
-    # 1. Seed Admin (password di-hash menggunakan Werkzeug scrypt/pbkdf2)
+def seed_data() -> None:
+    """Mengisi akun admin default, kategori menu, dan katalog menu awal secara idempoten."""
+    # Akun admin awal dengan kata sandi terenkripsi (Werkzeug hash)
     if not Admin.query.filter_by(username="Moziko").first():
         admin_moziko = Admin(username="Moziko", nama="Moziko (Pengelola SudutKafe)")
         admin_moziko.set_password("sudutkafe123")
@@ -43,7 +50,7 @@ def seed_data():
     db.session.flush()
     first_admin = Admin.query.first()
 
-    # 2. Seed Kategori
+    # Kategori menu utama sesuai rancangan katalog
     kategori_names = ["Kopi", "Non-Kopi", "Makanan"]
     kategori_map = {}
     for name in kategori_names:
@@ -54,7 +61,7 @@ def seed_data():
             db.session.flush()
         kategori_map[name] = kat.id_kategori
 
-    # 3. Seed Menu sesuai Prototype
+    # Katalog menu awal (hanya diisi jika tabel menu masih kosong)
     initial_menus = [
         # Kopi
         ("Kopi", "Cappuccino", 28000, "Espresso & susu segar", 15, True, "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=600&q=80"),

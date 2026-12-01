@@ -1,3 +1,5 @@
+"""Entry point pengembangan lokal untuk aplikasi web SudutKafe."""
+
 from app import create_app
 
 app = create_app()

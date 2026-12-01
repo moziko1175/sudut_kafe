@@ -1,5 +1,7 @@
--- Skema Basis Data MySQL untuk SudutKafe
--- Sesuai SRS Bagian 4.1 Model Data Logis & 4.2 Kamus Data
+-- =============================================================================
+-- Skema Basis Data MySQL — Aplikasi Web Menu Digital SudutKafe
+-- Mengacu pada Spesifikasi Kebutuhan Perangkat Lunak (SRS) Bab 4.1 & 4.2
+-- =============================================================================
 
 CREATE DATABASE IF NOT EXISTS `sudutkafe_db`
   CHARACTER SET utf8mb4

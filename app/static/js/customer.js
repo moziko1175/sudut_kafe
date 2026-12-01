@@ -1,3 +1,8 @@
+/**
+ * Modul interaktivitas sisi pelanggan SudutKafe.
+ * Menangani filter kategori, pencarian katalog, pembaruan keranjang via API,
+ * dan sinkronisasi ketersediaan stok secara real-time.
+ */
 document.addEventListener("DOMContentLoaded", () => {
   const formatRupiah = (angka) => {
     return "Rp" + Number(angka || 0).toLocaleString("id-ID");
@@ -11,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => box.classList.add("d-none"), 4000);
   };
 
-  // --- Filter Kategori & Pencarian (Halaman Menu) ---
+  // Filter kategori dan pencarian kata kunci pada halaman katalog menu
   const catPills = document.querySelectorAll(".cat-pill");
   const searchInput = document.getElementById("menuSearchInput");
   const menuCols = document.querySelectorAll(".menu-item-col");

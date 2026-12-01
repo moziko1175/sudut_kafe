@@ -1,4 +1,9 @@
-"""Service untuk menghasilkan laporan penjualan harian & closing dalam format CSV dan Excel (.xlsx)."""
+"""Layanan pembuatan laporan penjualan harian dan rekapitulasi closing (SRS Bab 4.3).
+
+Menghasilkan berkas ekspor berformat CSV dan Excel (.xlsx) yang memuat rincian
+transaksi berstatus pembayaran 'Berhasil' dan operasional 'Selesai'.
+"""
+
 import csv
 import io
 from openpyxl import Workbook
@@ -6,6 +11,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 
 def _build_report_rows(orders: list) -> tuple[list[list], int]:
+    """Menyusun baris data laporan kronologis serta menghitung total pendapatan kotor."""
     rows = []
     total_pendapatan = 0
 

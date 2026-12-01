@@ -1,16 +1,21 @@
+"""Definisi model ORM SQLAlchemy untuk skema basis data SudutKafe (SRS Bab 4)."""
+
 from datetime import datetime, timedelta, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db
 
+# Zona waktu operasional kafe: Waktu Indonesia Barat (UTC+7)
 WIB = timezone(timedelta(hours=7))
 
 
-def now_wib():
-    """Mengembalikan waktu saat ini dalam zona waktu WIB (UTC+7) naive untuk MySQL DATETIME."""
+def now_wib() -> datetime:
+    """Mengembalikan waktu saat ini dalam WIB (UTC+7) sebagai naive datetime untuk MySQL."""
     return datetime.now(WIB).replace(tzinfo=None)
 
 
 class Admin(db.Model):
+    """Entitas pengelola/kasir kafe yang memiliki otorisasi penuh terhadap dasbor admin."""
+
     __tablename__ = "admin"
 
     id_admin = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -22,13 +27,17 @@ class Admin(db.Model):
     pesanans = db.relationship("Pesanan", backref="admin_pemantau", lazy=True)
 
     def set_password(self, raw_password: str) -> None:
+        """Menghasilkan dan menyimpan hash kata sandi secara aman (SRS Bab 6.3)."""
         self.password = generate_password_hash(raw_password)
 
     def check_password(self, raw_password: str) -> bool:
+        """Memverifikasi kata sandi mentah terhadap hash yang tersimpan."""
         return check_password_hash(self.password, raw_password)
 
 
 class KategoriMenu(db.Model):
+    """Entitas pengelompokan menu (contoh: Kopi, Non-Kopi, Makanan)."""
+
     __tablename__ = "kategori_menu"
 
     id_kategori = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -38,6 +47,8 @@ class KategoriMenu(db.Model):
 
 
 class Menu(db.Model):
+    """Entitas produk makanan dan minuman beserta stok dan status ketersediaannya."""
+
     __tablename__ = "menu"
 
     id_menu = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -68,9 +79,11 @@ class Menu(db.Model):
 
     @property
     def is_available(self) -> bool:
+        """Menentukan apakah menu dapat dipesan oleh pelanggan saat ini."""
         return self.is_aktif and self.kuantitas_stok > 0 and self.status_sold_out == "Tersedia"
 
     def to_dict(self) -> dict:
+        """Mengonversi objek Menu menjadi dictionary siap serialisasi JSON."""
         return {
             "id_menu": self.id_menu,
             "id_kategori": self.id_kategori,
@@ -88,6 +101,8 @@ class Menu(db.Model):
 
 
 class Pesanan(db.Model):
+    """Entitas transaksi pesanan pelanggan beserta status pembayaran QRIS dan dapur."""
+
     __tablename__ = "pesanan"
 
     id_pesanan = db.Column(db.String(18), primary_key=True)
@@ -121,6 +136,7 @@ class Pesanan(db.Model):
     )
 
     def to_dict(self) -> dict:
+        """Mengonversi transaksi beserta rincian itemnya ke format JSON untuk dasbor admin."""
         return {
             "id_pesanan": self.id_pesanan,
             "nama_pelanggan": self.nama_pelanggan,
@@ -147,6 +163,8 @@ class Pesanan(db.Model):
 
 
 class DetailPesanan(db.Model):
+    """Entitas rincian item menu yang dipesan pada setiap transaksi Pesanan."""
+
     __tablename__ = "detail_pesanan"
 
     id_detail = db.Column(db.Integer, primary_key=True, autoincrement=True)

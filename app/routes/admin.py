@@ -1,3 +1,10 @@
+"""Blueprint rute sisi pengelola/kasir (Admin) SudutKafe.
+
+Menangani autentikasi admin, ringkasan dasbor harian, manajemen pesanan masuk
+secara real-time, operasi CRUD katalog & stok menu, pelaporan keuangan/closing
+(ekspor CSV dan Excel), serta generator QR Code untuk setiap meja kafe.
+"""
+
 import os
 import uuid
 from datetime import datetime

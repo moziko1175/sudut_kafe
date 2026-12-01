@@ -1,3 +1,10 @@
+"""Blueprint rute sisi pelanggan (Customer) SudutKafe.
+
+Menangani alur pemesanan mandiri berbasis QR Code meja: halaman sambutan,
+katalog menu visual, pengelolaan keranjang belanja, checkout dengan reservasi
+stok atomik, pembayaran QRIS dinamis Midtrans, webhook callback, serta struk digital.
+"""
+
 from datetime import timedelta
 from flask import (
     Blueprint,

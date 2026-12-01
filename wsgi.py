@@ -1,4 +1,5 @@
-"""WSGI entry point untuk deployment di PythonAnywhere."""
+"""WSGI entry point untuk deployment produksi pada PythonAnywhere."""
+
 import os
 import sys
 

@@ -1,4 +1,9 @@
-"""Integrasi Midtrans Core API untuk pembayaran QRIS dinamis & verifikasi webhook."""
+"""Layanan integrasi Midtrans Core API untuk QRIS dinamis dan verifikasi webhook.
+
+Mendukung lingkungan Sandbox maupun Production sesuai nilai konfigurasi
+``MIDTRANS_IS_PRODUCTION`` pada aplikasi.
+"""
+
 import base64
 import hashlib
 import requests
@@ -6,12 +11,14 @@ from flask import current_app
 
 
 def _get_base_url() -> str:
+    """Mengembalikan URL dasar API Midtrans sesuai mode Sandbox/Production."""
     if current_app.config.get("MIDTRANS_IS_PRODUCTION"):
         return "https://api.midtrans.com"
     return "https://api.sandbox.midtrans.com"
 
 
 def _get_auth_header(server_key: str) -> dict:
+    """Menyusun header otorisasi HTTP Basic menggunakan Server Key Midtrans."""
     token = base64.b64encode(f"{server_key}:".encode("utf-8")).decode("utf-8")
     return {
         "Accept": "application/json",
@@ -151,7 +158,11 @@ def check_qris_status(order_id: str) -> dict:
 def verify_midtrans_signature(
     order_id: str, status_code: str, gross_amount: str, signature_key: str
 ) -> bool:
-    """Memverifikasi signature_key SHA-512 dari webhook Midtrans."""
+    """Memverifikasi ``signature_key`` SHA-512 pada notifikasi webhook Midtrans.
+
+    Mencegah spoofing callback pembayaran dengan mencocokkan hash dari
+    ``order_id + status_code + gross_amount + server_key``.
+    """
     server_key = current_app.config.get("MIDTRANS_SERVER_KEY", "")
     if not server_key or not signature_key:
         return False
